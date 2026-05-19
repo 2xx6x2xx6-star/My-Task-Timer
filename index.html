@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>মাল্টি-টাস্ক টাইমার | প্রিমিয়াম স্টাডি অ্যানালিটিক্স + ইয়ারলি র্যাঙ্ক</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, 'Segoe UI', 'Poppins', 'Roboto', sans-serif; }
+    body { background: radial-gradient(circle at 10% 20%, #f0f7ff 0%, #e6edf6 100%); min-height: 100vh; padding: 2rem 1rem; }
+    .app-container { max-width: 1300px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 2rem; }
+    .header h1 { font-size: 2rem; color: #1e2f5e; background: rgba(255,255,240,0.7); display: inline-block; padding: 0.5rem 1.5rem; border-radius: 60px; backdrop-filter: blur(4px); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .datetime-box { margin-top: 0.8rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+    .date-card, .time-card { background: rgba(255,255,255,0.8); backdrop-filter: blur(4px); padding: 0.3rem 1.2rem; border-radius: 40px; font-weight: 500; }
+    .time-card { font-family: monospace; font-size: 1.3rem; }
+    
+    /* Top Bar */
+    .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
+    .history-btn { background: #f1f5f9; border: none; padding: 0.5rem 1.2rem; border-radius: 2rem; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-weight: 500; transition: 0.2s; }
+    .history-btn:hover { background: #e2e8f0; transform: translateY(-1px); }
+    .backup-btn { background: white; border: 1px solid #cbd5e1; padding: 0.5rem 1.2rem; border-radius: 2rem; font-weight: 500; font-size: 0.8rem; cursor: pointer; transition: 0.2s; }
+    .backup-btn:hover { background: #eef2ff; transform: translateY(-1px); }
+    
+    /* Streak Panel */
+    .streak-premium { background: linear-gradient(135deg, #1e1b2e, #2d2a44); border-radius: 2rem; padding: 1.5rem 2rem; margin-bottom: 2rem; box-shadow: 0 20px 35px -10px rgba(0,0,0,0.3); transition: all 0.3s; }
+    .streak-grid { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; }
+    .streak-metrics { display: flex; gap: 2.5rem; }
+    .metric { text-align: center; background: rgba(0,0,0,0.3); padding: 0.8rem 1.5rem; border-radius: 2rem; min-width: 110px; backdrop-filter: blur(4px); }
+    .metric-value { font-size: 2.2rem; font-weight: 800; color: #facc15; line-height: 1; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+    .metric-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: #a5b4fc; margin-top: 0.3rem; }
+    .freeze-card { background: linear-gradient(145deg, #fef9e3, #fde68a); border-radius: 1.5rem; padding: 0.8rem 1.8rem; text-align: center; }
+    .freeze-count { font-size: 2rem; font-weight: 800; color: #b45309; }
+    .freeze-label { font-size: 0.7rem; color: #92400e; font-weight: bold; }
+    .streak-note-premium { text-align: center; margin-top: 1rem; font-size: 0.75rem; color: #c7d2fe; background: rgba(0,0,0,0.3); border-radius: 2rem; padding: 0.4rem; width: fit-content; margin-left: auto; margin-right: auto; }
+    .tooltip-icon { cursor: help; margin-left: 0.3rem; font-size: 0.8rem; opacity: 0.7; }
+    
+    /* Glows */
+    .glow-orange { box-shadow: 0 0 20px 4px rgba(249,115,22,0.7); border: 1px solid #f97316; }
+    .glow-red { box-shadow: 0 0 26px 6px rgba(220,38,38,0.8); border: 1px solid #ef4444; }
+    .glow-purple { box-shadow: 0 0 32px 10px rgba(147,51,234,0.8); border: 1px solid #a855f7; }
+    .glow-gold { box-shadow: 0 0 38px 12px rgba(234,179,8,0.9), 0 0 0 2px #ffd700; animation: pulse-glow 1s infinite alternate; }
+    @keyframes pulse-glow { 0% { box-shadow: 0 0 20px 4px rgba(234,179,8,0.6); } 100% { box-shadow: 0 0 42px 16px rgba(234,179,8,0.9); } }
+    
+    .add-task-premium { background: white; border-radius: 2rem; padding: 1.8rem; margin-bottom: 1.5rem; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.12); border: 1px solid rgba(59,130,246,0.2); }
+    .premium-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem; font-weight: 700; color: #1f3a6b; margin-bottom: 1.5rem; border-left: 4px solid #3b82f6; padding-left: 1rem; }
+    .input-row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-end; }
+    .input-group { flex: 2; min-width: 180px; }
+    .input-group label { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .input-group input { width: 100%; padding: 0.8rem 1rem; border-radius: 1.5rem; border: 1.5px solid #e2e8f0; background: #fefefe; font-size: 0.95rem; transition: 0.2s; }
+    .input-group input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+    .time-group-premium { display: flex; gap: 1rem; flex: 3; flex-wrap: wrap; }
+    .time-box { flex: 1; min-width: 85px; }
+    .time-box label { display: block; font-size: 0.7rem; font-weight: 600; color: #64748b; margin-bottom: 0.3rem; text-transform: uppercase; text-align: center; }
+    .time-input-wrapper { display: flex; align-items: center; background: #f8fafc; border-radius: 1.2rem; border: 1.5px solid #e2e8f0; transition: all 0.2s; }
+    .time-input-wrapper:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); background: white; }
+    .time-icon { padding: 0 0 0 0.8rem; font-size: 1rem; color: #94a3b8; }
+    .time-input-wrapper input { width: 100%; padding: 0.75rem 0.5rem 0.75rem 0.2rem; background: transparent; border: none; font-size: 1rem; font-weight: 600; text-align: center; font-family: monospace; outline: none; }
+    .time-unit-label { font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-align: center; margin-top: 0.2rem; }
+    .study-toggle { display: flex; align-items: center; gap: 0.6rem; background: #f1f5f9; padding: 0 1.2rem; border-radius: 2rem; height: 50px; font-weight: 500; cursor: pointer; }
+    .study-toggle input { width: 18px; height: 18px; cursor: pointer; }
+    .add-btn-premium { background: linear-gradient(135deg, #1e3a8a, #3b82f6); border: none; padding: 0.8rem 2rem; border-radius: 2rem; font-weight: 700; color: white; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(59,130,246,0.3); display: flex; align-items: center; gap: 0.5rem; }
+    .add-btn-premium:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(59,130,246,0.4); }
+    .active-banner { background: #1e293b; color: #e2e8f0; border-radius: 2rem; padding: 0.8rem 1.5rem; margin-bottom: 1.8rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+    .active-info { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+    .active-label { font-weight: 600; background: #3b82f6; padding: 0.2rem 0.8rem; border-radius: 30px; font-size: 0.8rem; }
+    .active-name { font-weight: bold; font-size: 1.2rem; color: #facc15; }
+    .active-time { font-family: monospace; font-size: 1.3rem; background: #00000044; padding: 0.2rem 0.8rem; border-radius: 2rem; }
+    .ctrl-btn { background: #334155; border: none; padding: 0.4rem 1.2rem; border-radius: 2rem; font-weight: 600; color: white; cursor: pointer; }
+    .ctrl-btn.resume { background: #22c55e; }
+    .ctrl-btn.pause { background: #f97316; }
+    .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .task-card { background: white; border-radius: 1.5rem; padding: 1.2rem; box-shadow: 0 8px 20px rgba(0,0,0,0.05); border-left: 8px solid #94a3b8; transition: 0.2s; position: relative; }
+    .task-card.active-task { border-left-color: #facc15; background: linear-gradient(135deg, #ffffff, #fffbeb); box-shadow: 0 0 0 2px #facc15, 0 8px 20px rgba(0,0,0,0.1); }
+    .active-badge { position: absolute; top: -8px; right: 12px; background: #22c55e; color: white; font-size: 0.7rem; padding: 0.2rem 0.8rem; border-radius: 20px; font-weight: bold; }
+    .task-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: 0.8rem; }
+    .task-name { font-size: 1.2rem; font-weight: 700; color: #0f172a; }
+    .task-badge { font-size: 0.7rem; background: #e2e8f0; padding: 0.2rem 0.7rem; border-radius: 20px; }
+    .study-badge { background: #dbeafe; color: #1e40af; }
+    .time-display { font-size: 1.8rem; font-family: monospace; font-weight: 700; background: #f1f5f9; display: inline-block; padding: 0.2rem 1rem; border-radius: 2rem; margin: 0.5rem 0; }
+    .progress-info { font-size: 0.7rem; color: #475569; margin-bottom: 1rem; }
+    .task-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .task-btn { background: #f1f5f9; border: none; padding: 0.3rem 0.9rem; border-radius: 2rem; font-weight: 500; font-size: 0.75rem; cursor: pointer; }
+    .task-btn.activate { background: #3b82f6; color: white; }
+    .task-btn.activate.active { background: #facc15; color: #1e293b; }
+    .task-btn.delete { background: #fee2e2; color: #b91c1c; }
+    .analytics-card { background: white; border-radius: 2rem; padding: 1.5rem; margin-top: 1rem; box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+    .analytics-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+    .analytics-header h3 { font-size: 1.3rem; font-weight: 600; color: #1f3a6b; }
+    .period-tabs { display: flex; gap: 0.5rem; background: #eef2ff; padding: 0.3rem; border-radius: 2rem; }
+    .period-tab { background: transparent; border: none; padding: 0.4rem 1.2rem; border-radius: 2rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .period-tab.active { background: #1f3a6b; color: white; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .date-nav { display: flex; align-items: center; gap: 0.8rem; background: #f8fafc; padding: 0.3rem 0.8rem; border-radius: 3rem; }
+    .nav-btn { background: white; border: 1px solid #cbd5e1; width: 32px; height: 32px; border-radius: 50%; font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .total-duration { text-align: center; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: 1.5rem; padding: 1rem; margin: 1rem 0; }
+    .total-duration .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+    .total-duration .value { font-size: 2rem; font-weight: 700; color: #1e3a8a; }
+    .chart-container { margin-top: 1rem; }
+    canvas { max-height: 280px; width: 100%; }
+    .level-dashboard { background: linear-gradient(145deg, #ffffff 0%, #fefce8 100%); border-radius: 2rem; padding: 1.6rem; margin: 2rem 0 1.5rem; box-shadow: 0 20px 30px -12px rgba(0,0,0,0.12); border: 1px solid rgba(250,204,21,0.3); }
+    .level-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; border-bottom: 2px dashed #e9e5c0; padding-bottom: 0.75rem; }
+    .level-title { font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, #b45309, #facc15); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .year-navigation { display: flex; align-items: center; gap: 0.5rem; background: #f1f5f9; padding: 0.2rem 1rem; border-radius: 3rem; }
+    .year-nav-btn { background: white; border: 1px solid #cbd5e1; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; }
+    #rankYearDisplay { font-weight: 700; font-size: 1rem; min-width: 80px; text-align: center; }
+    .total-hours-badge { background: #1e293b; padding: 0.3rem 1rem; border-radius: 2rem; color: #facc15; font-weight: bold; font-size: 0.9rem; }
+    .current-rank-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.2rem 0; background: #fdf8e7; border-radius: 2rem; padding: 1rem 1.5rem; }
+    .rank-icon { font-size: 3rem; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2)); }
+    .rank-info { flex: 2; }
+    .rank-name { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+    .level-progress { margin: 0.6rem 0 0.2rem; }
+    .progress-bar-bg { background: #e2e8f0; border-radius: 2rem; height: 12px; width: 100%; overflow: hidden; }
+    .progress-fill { background: linear-gradient(90deg, #facc15, #f97316); width: 0%; height: 100%; border-radius: 2rem; transition: width 0.3s; }
+    .level-stats { display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 0.4rem; color: #3b3b1a; }
+    .next-tier-preview { background: #f1f5f9; border-radius: 1.5rem; padding: 0.7rem 1rem; margin-top: 1rem; font-size: 0.85rem; }
+    .achievement-message { background: #d9f99d; border-radius: 2rem; padding: 0.6rem 1.2rem; margin-top: 1rem; color: #14532d; font-weight: 500; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    footer { text-align: center; margin-top: 2rem; font-size: 0.75rem; color: #5b6e8c; }
+    
+    /* Premium History Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+    .modal-content { background: white; border-radius: 2rem; max-width: 600px; width: 90%; max-height: 80vh; overflow: auto; padding: 1.5rem; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); border: 1px solid #e2e8f0; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; border-bottom: 2px solid #eef2ff; padding-bottom: 0.6rem; }
+    .modal-header h3 { color: #1e2f5e; font-size: 1.4rem; display: flex; align-items: center; gap: 0.5rem; }
+    .close-modal { background: none; border: none; font-size: 2rem; cursor: pointer; color: #94a3b8; transition: 0.2s; line-height: 1; }
+    .close-modal:hover { color: #ef4444; }
+    .history-date-nav { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; align-items: center; background: #f8fafc; padding: 0.5rem; border-radius: 3rem; }
+    .history-date-nav button { background: white; border: 1px solid #cbd5e1; width: 38px; height: 38px; border-radius: 50%; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .history-date-nav button:hover { background: #e2e8f0; transform: scale(0.96); }
+    .history-date-nav input { flex: 1; padding: 0.6rem 1rem; border-radius: 2rem; border: 1px solid #cbd5e1; text-align: center; font-weight: 500; background: white; }
+    .history-task-card { background: white; border-radius: 1.2rem; margin-bottom: 1rem; padding: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid; transition: 0.2s; }
+    .history-task-card.study { border-left-color: #3b82f6; }
+    .history-task-card.timer { border-left-color: #94a3b8; }
+    .history-task-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
+    .history-task-name { font-weight: 800; font-size: 1rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem; }
+    .history-task-type { font-size: 0.65rem; padding: 0.2rem 0.6rem; border-radius: 2rem; background: #eef2ff; color: #1e40af; }
+    .history-task-time-detail { font-size: 0.75rem; color: #475569; margin: 0.3rem 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .history-progress-bar { background: #e2e8f0; border-radius: 1rem; height: 8px; width: 100%; margin: 0.5rem 0; overflow: hidden; }
+    .history-progress-fill { background: linear-gradient(90deg, #3b82f6, #8b5cf6); height: 100%; width: 0%; transition: width 0.3s; }
+    .history-status-badge { display: inline-block; font-size: 0.7rem; padding: 0.2rem 0.7rem; border-radius: 2rem; font-weight: 600; margin-top: 0.4rem; }
+    .history-status-badge.completed { background: #bbf7d0; color: #166534; }
+    .history-status-badge.pending { background: #fed7aa; color: #9a3412; }
+    .history-status-badge.running { background: #dbeafe; color: #1e3a8a; }
+    .history-status-badge.deleted { background: #fee2e2; color: #b91c1c; }
+    .empty-history { text-align: center; padding: 2rem; color: #64748b; background: #f8fafc; border-radius: 1.5rem; }
+    
+    @media (max-width: 700px) { .rank-name { font-size: 1.2rem; } .level-title { font-size: 1.2rem; } .streak-metrics { gap: 1rem; } .metric { padding: 0.4rem 1rem; } .metric-value { font-size: 1.5rem; } }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <button id="showHistoryBtn" class="history-btn">📜 প্রিমিয়াম টাস্ক হিস্টোরি</button>
+    <div style="display: flex; gap: 0.8rem;">
+      <button id="exportBackupBtn" class="backup-btn">📁 এক্সপোর্ট ব্যাকআপ</button>
+      <button id="importBackupBtn" class="backup-btn">📂 ইম্পোর্ট ব্যাকআপ</button>
+    </div>
+  </div>
+  
+  <div class="header"><h1>⏱️ মাল্টি টাস্ক টাইমার</h1><div class="datetime-box"><div class="date-card" id="currentDate"></div><div class="time-card" id="liveClock"></div></div></div>
+
+  <!-- Streak Panel -->
+  <div class="streak-premium" id="streakPremiumPanel">
+    <div class="streak-grid">
+      <div class="streak-metrics">
+        <div class="metric"><div class="metric-value" id="currentStreak">0</div><div class="metric-label">🔥 Current Streak <span class="tooltip-icon" title="Minimum 4 hours study per day">ⓘ</span></div></div>
+        <div class="metric"><div class="metric-value" id="longestStreak">0</div><div class="metric-label">🏆 Longest Streak</div></div>
+      </div>
+      <div class="freeze-card"><div class="freeze-count" id="freezeCount">0</div><div class="freeze-label">❄️ FREEZES AVAILABLE</div><div style="font-size:0.6rem;">(Earn every 30 days)</div></div>
+    </div>
+    <div class="streak-note-premium">📖 Study at least 4 hours daily to maintain streak • Freeze auto-used if day missed</div>
+  </div>
+  
+  <!-- Add Task -->
+  <div class="add-task-premium"><div class="premium-title"><span>✨</span> Create New Timer</div><div class="input-row"><div class="input-group"><label>Task Name</label><input type="text" id="taskNameInput" placeholder="e.g., Study Session"></div><div class="time-group-premium"><div class="time-box"><label>Hours</label><div class="time-input-wrapper"><span class="time-icon">🕒</span><input type="number" id="hoursInput" min="0" value="0" step="1"></div><div class="time-unit-label">hours</div></div><div class="time-box"><label>Minutes</label><div class="time-input-wrapper"><span class="time-icon">⏱️</span><input type="number" id="minutesInput" min="0" value="0" step="1"></div><div class="time-unit-label">minutes</div></div></div><label class="study-toggle"><input type="checkbox" id="isStudyCheck"> 📚 Study Session</label><button class="add-btn-premium" id="addTaskBtn"><span>+</span> Set Timer</button></div></div>
+  
+  <div class="active-banner" id="activeBanner"><div class="active-info"><span class="active-label">বর্তমান সক্রিয়</span><span class="active-name" id="activeTaskName">—</span><span class="active-time" id="activeRemainingDisplay">--:--:--</span></div><div class="active-actions"><button class="ctrl-btn pause" id="globalPauseBtn">⏸️ পজ</button><button class="ctrl-btn resume" id="globalResumeBtn">▶️ রিজিউম</button></div></div>
+  
+  <div class="tasks-grid" id="tasksContainer"></div>
+  
+  <div class="analytics-card"><div class="analytics-header"><h3>📊 Study Analytics</h3><div class="period-tabs"><button data-period="day" class="period-tab active">Day</button><button data-period="week" class="period-tab">Week</button><button data-period="month" class="period-tab">Month</button><button data-period="year" class="period-tab">Year</button></div><div class="date-nav"><button id="prevPeriodBtn" class="nav-btn">←</button><span id="dateRangeDisplay" class="date-range-text">Today</span><button id="nextPeriodBtn" class="nav-btn">→</button></div></div><div class="total-duration"><div class="label">Total study time</div><div class="value" id="totalDuration">0h 0m</div></div><div class="chart-container"><canvas id="studyLineChart" width="800" height="300"></canvas></div></div>
+
+  <!-- Yearly Rank -->
+  <div class="level-dashboard">
+    <div class="level-header">
+      <span class="level-title">🏆 YEARLY STUDY RANK (Resets Jan 1)</span>
+      <div class="year-navigation"><button id="prevRankYearBtn" class="year-nav-btn">←</button><span id="rankYearDisplay">2025</span><button id="nextRankYearBtn" class="year-nav-btn">→</button></div>
+      <span class="total-hours-badge" id="yearlyTotalBadge">0 hrs this year</span>
+    </div>
+    <div class="current-rank-card">
+      <div class="rank-icon" id="rankIcon">🥉</div><div class="rank-info"><div class="rank-name" id="rankName">Bronze</div><div class="level-progress"><div class="progress-bar-bg"><div class="progress-fill" id="levelProgressFill"></div></div><div class="level-stats"><span id="currentLevelText">Level 0 / 100</span><span id="nextLevelReq">0h to next level</span></div></div></div>
+    </div>
+    <div class="next-tier-preview" id="nextTierPreview">✨ Next: Silver (2 hours/level) — 100h → 300h total</div>
+    <div id="achievementMessageArea" class="achievement-message" style="display: none;"></div>
+  </div>
+  <footer>💡 প্রতি বছর র্যাঙ্ক রিসেট হয় (১ জানুয়ারি)। Streak: প্রতিদিন কমপক্ষে ৪ ঘন্টা স্টাডি করলে streak বাড়ে। প্রতি ৩০ streak দিনে +১ Freeze (max ১০)। Freeze auto ব্যবহার হয়। টাস্ক হিস্টোরি: আগের যেকোনো দিনের টাস্ক দেখুন, বর্তমান অবস্থা ও প্রগ্রেস দেখাবে।</footer>
+</div>
+
+<!-- History Modal (Premium) -->
+<div id="historyModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>📋 প্রিমিয়াম টাস্ক হিস্টোরি</h3>
+      <button class="close-modal" id="closeHistoryModal">&times;</button>
+    </div>
+    <div class="history-date-nav">
+      <button id="historyPrevDayBtn">←</button>
+      <input type="date" id="historyDatePicker">
+      <button id="historyNextDayBtn">→</button>
+    </div>
+    <div id="historyTasksList">
+      <div class="empty-history">📭 একটি তারিখ নির্বাচন করুন</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let tasks = []; let studyLogs = []; let activeTaskId = null; let timerRunning = false; let intervalId = null;
+  let currentPeriod = 'day'; let periodOffset = 0; let lineChart = null;
+  let currentRankYear = new Date().getFullYear();
+  let yearlyCompletedTiers = {};
+
+  let streakData = { current: 0, longest: 0, freezes: 0, lastStudyDate: null };
+  // taskHistory stores only taskId, name, originalSeconds, isStudy for each date (as a record of creation)
+  let taskHistory = {};
+  let selectedHistoryDate = new Date();
+  
+  const TIERS = [
+    { name: 'Bronze', icon: '🥉', hoursPerLevel: 1, startHour: 0, endHour: 100 },
+    { name: 'Silver', icon: '🥈', hoursPerLevel: 2, startHour: 100, endHour: 300 },
+    { name: 'Platinum', icon: '💎', hoursPerLevel: 3, startHour: 300, endHour: 600 },
+    { name: 'Gold', icon: '🥇', hoursPerLevel: 4, startHour: 600, endHour: 1000 },
+    { name: 'Diamond', icon: '💠', hoursPerLevel: 5, startHour: 1000, endHour: 1500 },
+    { name: 'Heroic', icon: '🔥', hoursPerLevel: 10, startHour: 1500, endHour: 2500 },
+    { name: 'Master', icon: '👑', hoursPerLevel: 15, startHour: 2500, endHour: 4000 },
+    { name: 'Grand Master', icon: '🏆', hoursPerLevel: 20, startHour: 4000, endHour: 6000 }
+  ];
+
+  function getTodayDateStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+  function formatDateStr(date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`; }
+  function formatTime(seconds) { if(isNaN(seconds)) seconds=0; const hrs=Math.floor(seconds/3600); const mins=Math.floor((seconds%3600)/60); const secs=seconds%60; return hrs>0?`${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`:`${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`; }
+  function escapeHtml(str){ if(!str) return ''; return str.replace(/[&<>]/g, m=> m==='&'?'&amp;':(m==='<'?'&lt;':'&gt;')); }
+
+  // ---------- TASK HISTORY (store only creation, delete from history when task is deleted) ----------
+  function saveTaskToHistory(task, dateStr = getTodayDateStr()) {
+    if (!taskHistory[dateStr]) taskHistory[dateStr] = [];
+    // Remove any existing entry with same taskId (if re-created same id? improbable)
+    taskHistory[dateStr] = taskHistory[dateStr].filter(t => t.taskId !== task.id);
+    taskHistory[dateStr].push({ 
+      taskId: task.id, 
+      name: task.name, 
+      originalSeconds: task.originalSeconds, 
+      isStudy: task.isStudy
+    });
+    persistHistory();
+  }
+  
+  // Delete task from ALL history entries (when task is permanently deleted)
+  function removeTaskFromAllHistory(taskId) {
+    for (let date in taskHistory) {
+      taskHistory[date] = taskHistory[date].filter(t => t.taskId !== taskId);
+      if (taskHistory[date].length === 0) delete taskHistory[date];
+    }
+    persistHistory();
+  }
+  
+  function renderHistoryForDate(date) {
+    const dateStr = formatDateStr(date);
+    const historyTasks = taskHistory[dateStr] || [];
+    const container = document.getElementById('historyTasksList');
+    if (!container) return;
+    
+    if (historyTasks.length === 0) {
+      container.innerHTML = '<div class="empty-history">📭 এই দিনে কোনো টাস্ক যোগ করা হয়নি বা সব টাস্ক ডিলিট হয়ে গেছে</div>';
+      return;
+    }
+    
+    let html = '';
+    for (let hist of historyTasks) {
+      const currentTask = tasks.find(t => t.id === hist.taskId);
+      let remainingSec = hist.originalSeconds;
+      let completed = false;
+      let isRunningNow = false;
+      let taskExists = !!currentTask;
+      
+      if (taskExists) {
+        remainingSec = currentTask.remainingSeconds;
+        completed = (remainingSec === 0);
+        isRunningNow = (activeTaskId === currentTask.id && timerRunning);
+      } else {
+        // Task deleted: show as deleted
+        completed = false;
+      }
+      
+      const elapsedSec = hist.originalSeconds - remainingSec;
+      const percentDone = taskExists ? ((elapsedSec / hist.originalSeconds) * 100) : 0;
+      const timeDoneStr = formatTime(elapsedSec);
+      const timeTotalStr = formatTime(hist.originalSeconds);
+      const studyIcon = hist.isStudy ? '📚' : '⏲️';
+      const cardClass = hist.isStudy ? 'study' : 'timer';
+      
+      let statusHtml = '';
+      if (!taskExists) {
+        statusHtml = '<span class="history-status-badge deleted">🗑️ টাস্ক ডিলিট করা হয়েছে</span>';
+      } else if (completed) {
+        statusHtml = '<span class="history-status-badge completed">✅ সম্পন্ন</span>';
+      } else if (isRunningNow) {
+        statusHtml = '<span class="history-status-badge running">▶️ চলছে (এখনো)</span>';
+      } else {
+        statusHtml = '<span class="history-status-badge pending">⏳ বাকি আছে</span>';
+      }
+      
+      html += `
+        <div class="history-task-card ${cardClass}">
+          <div class="history-task-header">
+            <div class="history-task-name">${studyIcon} ${escapeHtml(hist.name)}</div>
+            <div class="history-task-type">${hist.isStudy ? 'Study Session' : 'Timer'}</div>
+          </div>
+          <div class="history-task-time-detail">
+            <span>🕒 মোট: ${timeTotalStr}</span>
+            <span>⚡ সম্পন্ন: ${timeDoneStr}</span>
+          </div>
+          <div class="history-progress-bar">
+            <div class="history-progress-fill" style="width: ${percentDone}%;"></div>
+          </div>
+          <div>${statusHtml}</div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+  
+  function persistHistory() { localStorage.setItem('taskHistoryV4', JSON.stringify(taskHistory)); }
+  function loadHistory() { 
+    const stored = localStorage.getItem('taskHistoryV4'); 
+    if(stored) { try { taskHistory = JSON.parse(stored); } catch(e) { taskHistory = {}; } } 
+    else { taskHistory = {}; }
+  }
+  function syncCurrentTasksToHistory() {
+    const todayStr = getTodayDateStr();
+    tasks.forEach(task => {
+      if (!taskHistory[todayStr] || !taskHistory[todayStr].some(t => t.taskId === task.id)) {
+        saveTaskToHistory(task, todayStr);
+      }
+    });
+  }
+
+  // ---------- Streak (fixed) ----------
+  function applyStreakGlow(streak) {
+    const panel = document.getElementById('streakPremiumPanel');
+    const banner = document.getElementById('activeBanner');
+    const classes = ['glow-orange', 'glow-red', 'glow-purple', 'glow-gold'];
+    classes.forEach(c => { if(panel) panel.classList.remove(c); if(banner) banner.classList.remove(c); });
+    if (streak >= 100) { if(panel) panel.classList.add('glow-gold'); if(banner) banner.classList.add('glow-gold'); }
+    else if (streak >= 30) { if(panel) panel.classList.add('glow-purple'); if(banner) banner.classList.add('glow-purple'); }
+    else if (streak >= 7) { if(panel) panel.classList.add('glow-red'); if(banner) banner.classList.add('glow-red'); }
+    else if (streak >= 1) { if(panel) panel.classList.add('glow-orange'); if(banner) banner.classList.add('glow-orange'); }
+  }
+  function showAchievementMsg(msg, duration) {
+    const msgDiv = document.getElementById('achievementMessageArea');
+    msgDiv.style.display = 'flex';
+    msgDiv.innerHTML = `✨ ${msg} ✨`;
+    setTimeout(() => { if(msgDiv) msgDiv.style.display = 'none'; }, duration);
+  }
+  function updateStreakOnStudy(durationHours) {
+    const today = getTodayDateStr();
+    const last = streakData.lastStudyDate;
+    if (last === today) return;
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = formatDateStr(yesterday);
+    let newStreak = streakData.current;
+    let freezeUsed = false;
+    
+    if (durationHours >= 4) {
+      if (last === yesterdayStr) newStreak++;
+      else if (last !== today) {
+        const lastDate = last ? new Date(last) : null;
+        const todayDate = new Date(today);
+        const dayDiff = lastDate ? Math.ceil((todayDate - lastDate) / (1000*3600*24)) : 2;
+        if (dayDiff > 1 && streakData.freezes > 0) {
+          streakData.freezes--;
+          freezeUsed = true;
+          newStreak++;
+          showAchievementMsg("❄️ Streak Freeze Used! Streak protected & continued.", 4000);
+        } else if (dayDiff > 1) newStreak = 1;
+        else newStreak++;
+      }
+    } else {
+      if (streakData.freezes > 0 && last !== today) {
+        streakData.freezes--;
+        freezeUsed = true;
+        showAchievementMsg("❄️ Freeze used! Streak preserved (no progress today).", 4000);
+      } else if (last !== today) {
+        newStreak = 0;
+        showAchievementMsg("💔 Streak broken! Study 4+ hours daily.", 4000);
+      }
+    }
+    if (newStreak > streakData.longest) streakData.longest = newStreak;
+    streakData.current = newStreak;
+    streakData.lastStudyDate = today;
+    if (newStreak % 30 === 0 && newStreak > 0 && !freezeUsed && streakData.freezes < 10) {
+      streakData.freezes = Math.min(10, streakData.freezes + 1);
+      showAchievementMsg(`🎁 +1 Freeze earned! Total: ${streakData.freezes}`, 3000);
+    }
+    saveStreakData();
+    updateStreakUI();
+    applyStreakGlow(newStreak);
+    if (newStreak === 7 || newStreak === 30 || newStreak === 100) {
+      let msg = newStreak === 7 ? '🔥 7 days streak!' : (newStreak === 30 ? '🏆 30 days streak!' : '👑 100 days streak!');
+      showAchievementMsg(msg, 5000);
+    }
+  }
+  function loadStreakData() { 
+    const stored = localStorage.getItem('streakTrackerV4'); 
+    if(stored) { try { const data = JSON.parse(stored); streakData = data; } catch(e) {} } 
+    if(!streakData.current) streakData.current = 0;
+    if(!streakData.longest) streakData.longest = 0;
+    if(streakData.freezes === undefined) streakData.freezes = 0;
+    if(!streakData.lastStudyDate) streakData.lastStudyDate = null;
+    updateStreakUI();
+  }
+  function saveStreakData() { localStorage.setItem('streakTrackerV4', JSON.stringify(streakData)); }
+  function updateStreakUI() {
+    document.getElementById('currentStreak').innerText = streakData.current;
+    document.getElementById('longestStreak').innerText = streakData.longest;
+    document.getElementById('freezeCount').innerText = streakData.freezes;
+    applyStreakGlow(streakData.current);
+  }
+
+  // ---------- Rank & Level ----------
+  function getYearlyStudyHours(year) {
+    const start = new Date(year, 0, 1).getTime();
+    const end = new Date(year + 1, 0, 1).getTime();
+    return studyLogs.filter(l => l.timestamp >= start && l.timestamp < end).reduce((sum, l) => sum + (l.durationSeconds || 0), 0) / 3600;
+  }
+  function getRankInfoForYear(year) {
+    let totalHours = getYearlyStudyHours(year);
+    let currentTier = TIERS[0];
+    for (let i = TIERS.length-1; i >= 0; i--) {
+      if (totalHours >= TIERS[i].startHour) { currentTier = TIERS[i]; break; }
+    }
+    let hoursInTier = totalHours - currentTier.startHour;
+    let level = Math.floor(hoursInTier / currentTier.hoursPerLevel);
+    level = Math.min(level, 100);
+    let nextReq = (level === 100) ? 0 : (currentTier.hoursPerLevel - (hoursInTier % currentTier.hoursPerLevel));
+    let tierProgressPercent = ((totalHours - currentTier.startHour) / (currentTier.endHour - currentTier.startHour)) * 100;
+    tierProgressPercent = Math.min(100, Math.max(0, tierProgressPercent));
+    return { tier: currentTier, level, totalHours, nextReq, tierProgressPercent, maxed: level===100 };
+  }
+  function updateStudyLevelDashboard() {
+    const totalHours = getYearlyStudyHours(currentRankYear);
+    document.getElementById('yearlyTotalBadge').innerHTML = `${totalHours.toFixed(1)} hrs this year`;
+    document.getElementById('rankYearDisplay').innerText = currentRankYear;
+    const { tier, level, totalHours: yrHours, nextReq, tierProgressPercent, maxed } = getRankInfoForYear(currentRankYear);
+    document.getElementById('rankIcon').innerText = tier.icon;
+    document.getElementById('rankName').innerHTML = `${tier.name} ${maxed ? '★ MASTERED' : ''}`;
+    document.getElementById('currentLevelText').innerHTML = `Level ${level} / 100`;
+    document.getElementById('levelProgressFill').style.width = `${tierProgressPercent}%`;
+    let nextReqText = maxed ? `🏁 ${tier.name} complete!` : `⏫ ${nextReq.toFixed(1)}h to next level (${tier.hoursPerLevel} hr/level)`;
+    document.getElementById('nextLevelReq').innerHTML = nextReqText;
+    const currentIdx = TIERS.findIndex(t => t.name === tier.name);
+    if (currentIdx < TIERS.length-1 && maxed) {
+      const nextT = TIERS[currentIdx+1];
+      document.getElementById('nextTierPreview').innerHTML = `✨ Next: ${nextT.name} (${nextT.hoursPerLevel} hours/level) — total ${nextT.endHour} hours needed this year ✨`;
+    } else if (currentIdx < TIERS.length-1) {
+      const nextT = TIERS[currentIdx+1];
+      const need = (nextT.startHour - yrHours).toFixed(1);
+      document.getElementById('nextTierPreview').innerHTML = `🔮 ${nextT.name} unlocks at ${nextT.startHour} hours (need ${need} more) — ${nextT.hoursPerLevel} hrs/level`;
+    } else {
+      document.getElementById('nextTierPreview').innerHTML = `🏅 ULTIMATE RANK: GRAND MASTER — Yearly mastery achieved!`;
+    }
+  }
+
+  // ---------- Timer Core ----------
+  function persistAll() { 
+    const data={ tasks: tasks.map(t=>({id:t.id,name:t.name,originalSeconds:t.originalSeconds,remainingSeconds:t.remainingSeconds,isStudy:t.isStudy})), studyLogs, activeTaskId, timerRunning:false }; 
+    localStorage.setItem('multiTimerPro',JSON.stringify(data)); 
+    if(activeTaskId!==null && timerRunning){ 
+      const active=tasks.find(t=>t.id===activeTaskId); 
+      if(active&&active.remainingSeconds>0){ 
+        localStorage.setItem('bgTimerEnd',Date.now()+(active.remainingSeconds*1000)); 
+        localStorage.setItem('bgTimerId',activeTaskId); 
+      } else localStorage.removeItem('bgTimerEnd'); 
+    } else localStorage.removeItem('bgTimerEnd'); 
+    saveStreakData(); 
+    persistHistory();
+  }
+  function loadFromLocal() { 
+    const raw=localStorage.getItem('multiTimerPro'); 
+    if(raw){ 
+      try{ 
+        const saved=JSON.parse(raw); 
+        tasks=saved.tasks||[]; 
+        studyLogs=saved.studyLogs||[]; 
+        activeTaskId=saved.activeTaskId||null; 
+        timerRunning=false; 
+        tasks.forEach(t=>{ 
+          if(t.remainingSeconds===undefined) t.remainingSeconds=t.originalSeconds; 
+          if(t.isStudy===undefined) t.isStudy=false; 
+        }); 
+      }catch(e){} 
+    } 
+    if(tasks.length===0){ 
+      tasks=[{id:1001,name:"📚 Study Session (1h 20m)",originalSeconds:4800,remainingSeconds:4800,isStudy:true},
+             {id:1002,name:"🕌 Prayer (10 min)",originalSeconds:600,remainingSeconds:600,isStudy:false},
+             {id:1003,name:"⚡ Quick Study (3m 50s)",originalSeconds:230,remainingSeconds:230,isStudy:true}]; 
+      studyLogs=[]; 
+      persistAll(); 
+    } 
+    loadHistory();
+    syncCurrentTasksToHistory();
+    loadStreakData(); 
+  }
+  function recoverBackgroundTimer() { 
+    const storedEnd=localStorage.getItem('bgTimerEnd'); 
+    const storedId=localStorage.getItem('bgTimerId'); 
+    if(storedEnd&&storedId){ 
+      const endTime=parseInt(storedEnd); 
+      const now=Date.now(); 
+      if(endTime>now){ 
+        const remaining=Math.floor((endTime-now)/1000); 
+        const task=tasks.find(t=>t.id==storedId); 
+        if(task&&remaining>=0){ 
+          task.remainingSeconds=remaining; 
+          activeTaskId=task.id; 
+          timerRunning=true; 
+          if(task.remainingSeconds<=0){ 
+            timerRunning=false; 
+            if(task.isStudy) logStudyCompletion(task.originalSeconds); 
+            localStorage.removeItem('bgTimerEnd'); 
+          } 
+        } else localStorage.removeItem('bgTimerEnd'); 
+      } else { 
+        const task=tasks.find(t=>t.id==storedId); 
+        if(task){ 
+          task.remainingSeconds=0; 
+          if(task.isStudy) logStudyCompletion(task.originalSeconds); 
+        } 
+        localStorage.removeItem('bgTimerEnd'); 
+        activeTaskId=null; 
+        timerRunning=false; 
+      } 
+      persistAll(); 
+      renderAllTasks(); 
+    } 
+  }
+  function logStudyCompletion(durationSecs){ 
+    if(durationSecs>0){ 
+      const entry={ timestamp: Date.now(), durationSeconds: durationSecs }; 
+      studyLogs.push(entry); 
+      updateStreakOnStudy(durationSecs/3600);
+      persistAll(); 
+      renderAnalytics(); 
+      updateStudyLevelDashboard(); 
+    } 
+  }
+  function startTimerInterval(){ if(intervalId) clearInterval(intervalId); intervalId=setInterval(()=>{ if(activeTaskId!==null && timerRunning){ const active=tasks.find(t=>t.id===activeTaskId); if(active && active.remainingSeconds>0){ active.remainingSeconds--; if(active.remainingSeconds===0){ timerRunning=false; localStorage.removeItem('bgTimerEnd'); if(active.isStudy) logStudyCompletion(active.originalSeconds); renderAllTasks(); alert(`✅ "${active.name}" completed!`); } persistAll(); renderAllTasks(); } else if(active && active.remainingSeconds<=0){ timerRunning=false; renderAllTasks(); } } updateActiveBanner(); updateDateTime(); },1000); }
+  function renderAllTasks(){ 
+    const container=document.getElementById('tasksContainer'); 
+    if(!container) return; 
+    if(tasks.length===0){ container.innerHTML=`<div class="empty-msg" style="grid-column:1/-1; text-align:center;">✨ No timers.</div>`; updateActiveBanner(); return; } 
+    container.innerHTML=''; 
+    tasks.forEach(task=>{ 
+      const isActive=(activeTaskId===task.id); 
+      const isRunning = (isActive && timerRunning);
+      const card=document.createElement('div'); 
+      card.className=`task-card ${isActive?'active-task':''}`; 
+      const remainingTime=formatTime(task.remainingSeconds); 
+      const percentLeft=((task.remainingSeconds/task.originalSeconds)*100).toFixed(1); 
+      const studyBadgeHtml=task.isStudy?'<span class="task-badge study-badge">📚 Study</span>':'<span class="task-badge">⏰ Timer</span>';
+      const activeBadgeHtml = isActive ? '<span class="active-badge">▶️ চলছে</span>' : '';
+      card.innerHTML=`${activeBadgeHtml}<div class="task-header"><span class="task-name">📌 ${escapeHtml(task.name)}</span><div>${studyBadgeHtml}<span class="task-badge">Original: ${formatTime(task.originalSeconds)}</span></div></div><div class="time-display">${remainingTime}</div><div class="progress-info">Remaining ${percentLeft}% • ${task.remainingSeconds>0?(isRunning?'🏃‍♂️ Running':'⏸ Paused'):'✅ Completed'}</div><div class="task-actions"><button class="task-btn activate ${isActive?'active':''}" data-id="${task.id}">⚡ ${isActive?'Active':'Activate'}</button><button class="task-btn delete" data-id="${task.id}">🗑️ Delete</button></div>`; 
+      container.appendChild(card); 
+    }); 
+    document.querySelectorAll('.task-btn.activate').forEach(btn=>btn.addEventListener('click',()=>activateTask(parseInt(btn.dataset.id)))); 
+    document.querySelectorAll('.task-btn.delete').forEach(btn=>btn.addEventListener('click',()=>deleteTask(parseInt(btn.dataset.id)))); 
+    updateActiveBanner(); 
+  }
+  function updateActiveBanner(){ 
+    const nameSpan=document.getElementById('activeTaskName'); 
+    const timeSpan=document.getElementById('activeRemainingDisplay'); 
+    if(!nameSpan) return; 
+    if(activeTaskId!==null){ 
+      const active=tasks.find(t=>t.id===activeTaskId); 
+      if(active){ 
+        nameSpan.innerText=escapeHtml(active.name); 
+        timeSpan.innerText=formatTime(active.remainingSeconds); 
+        timeSpan.style.background=timerRunning?"#facc1544":"#00000044"; 
+        return; 
+      } 
+    } 
+    nameSpan.innerText='No active timer'; 
+    timeSpan.innerText='--:--:--'; 
+  }
+  function activateTask(taskId){ 
+    const target=tasks.find(t=>t.id===taskId); 
+    if(!target) return; 
+    if(activeTaskId===taskId){ 
+      if(!timerRunning && target.remainingSeconds>0){ 
+        timerRunning=true; 
+        persistAll(); 
+        renderAllTasks(); 
+      } 
+      return; 
+    } 
+    if(activeTaskId!==null) timerRunning=false; 
+    activeTaskId=taskId; 
+    timerRunning=(target.remainingSeconds>0); 
+    persistAll(); 
+    renderAllTasks(); 
+  }
+  function deleteTask(taskId){ 
+    const idx=tasks.findIndex(t=>t.id===taskId); 
+    if(idx===-1) return; 
+    if(activeTaskId===taskId){ 
+      activeTaskId=null; 
+      timerRunning=false; 
+      localStorage.removeItem('bgTimerEnd'); 
+    } 
+    tasks.splice(idx,1); 
+    // Remove from ALL history
+    removeTaskFromAllHistory(taskId);
+    persistAll(); 
+    renderAllTasks(); 
+    renderAnalytics(); 
+    updateStudyLevelDashboard(); 
+    if (selectedHistoryDate) renderHistoryForDate(selectedHistoryDate);
+  }
+  function addTask(name, hours, minutes, isStudy){ 
+    const trimmed=name.trim(); 
+    if(!trimmed){ alert("Please enter task name!"); return false; } 
+    let totalSeconds = (parseInt(hours)||0)*3600 + (parseInt(minutes)||0)*60; 
+    if(totalSeconds<=0){ alert("Time must be greater than 0 seconds"); return false; } 
+    const newTask = {id:Date.now()+Math.floor(Math.random()*10000),name:trimmed,originalSeconds:totalSeconds,remainingSeconds:totalSeconds,isStudy:isStudy}; 
+    tasks.push(newTask); 
+    persistAll(); 
+    renderAllTasks(); 
+    saveTaskToHistory(newTask, getTodayDateStr());
+    return true; 
+  }
+
+  // ---------- Analytics ----------
+  function formatHour12(hour) { const h12=hour%12===0?12:hour%12; const ampm=hour<12?'AM':'PM'; return `${h12} ${ampm}`; }
+  function getStudyDistribution(period,offset){ 
+    const now=new Date(); 
+    let start,end,labels=[],dataPoints=[]; 
+    if(period==='day'){ 
+      const targetDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset); 
+      targetDate.setHours(0,0,0,0); 
+      start=targetDate; 
+      end=new Date(start); 
+      end.setDate(start.getDate()+1); 
+      for(let h=0;h<24;h++){ 
+        labels.push(formatHour12(h)); 
+        const hourStart=new Date(start); hourStart.setHours(h,0,0,0); 
+        const hourEnd=new Date(hourStart); hourEnd.setHours(h+1,0,0,0); 
+        let totalSecs=studyLogs.filter(l=>l.timestamp>=hourStart.getTime()&&l.timestamp<hourEnd.getTime()).reduce((s,l)=>s+l.durationSeconds,0); 
+        dataPoints.push(totalSecs/3600); 
+      } 
+      return {labels,dataPoints,rangeLabel:targetDate.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}; 
+    } else if(period==='week'){ 
+      let currentMonday=new Date(now); 
+      const day=now.getDay(); 
+      const diff=(day===0?-6:1-day); 
+      currentMonday.setDate(now.getDate()+diff); 
+      currentMonday.setDate(currentMonday.getDate()+(offset*7)); 
+      start=new Date(currentMonday); start.setHours(0,0,0,0); 
+      end=new Date(start); end.setDate(start.getDate()+7); 
+      const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; 
+      for(let i=0;i<7;i++){ 
+        let dayStart=new Date(start); dayStart.setDate(start.getDate()+i); 
+        let dayEnd=new Date(dayStart); dayEnd.setDate(dayStart.getDate()+1); 
+        let totalSecs=studyLogs.filter(l=>l.timestamp>=dayStart.getTime()&&l.timestamp<dayEnd.getTime()).reduce((s,l)=>s+l.durationSeconds,0); 
+        labels.push(days[i]); dataPoints.push(totalSecs/3600); 
+      } 
+      return {labels,dataPoints,rangeLabel:`${start.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`}; 
+    } else if(period==='month'){ 
+      start=new Date(now.getFullYear(),now.getMonth()+offset,1); 
+      end=new Date(now.getFullYear(),now.getMonth()+offset+1,1); 
+      const daysInMonth=new Date(start.getFullYear(),start.getMonth()+1,0).getDate(); 
+      for(let d=1;d<=daysInMonth;d++){ 
+        let dayStart=new Date(start); dayStart.setDate(d); 
+        let dayEnd=new Date(dayStart); dayEnd.setDate(d+1); 
+        let totalSecs=studyLogs.filter(l=>l.timestamp>=dayStart.getTime()&&l.timestamp<dayEnd.getTime()).reduce((s,l)=>s+l.durationSeconds,0); 
+        labels.push(d.toString()); dataPoints.push(totalSecs/3600); 
+      } 
+      return {labels,dataPoints,rangeLabel:start.toLocaleDateString('en-US',{month:'long',year:'numeric'})}; 
+    } else { 
+      start=new Date(now.getFullYear()+offset,0,1); 
+      end=new Date(now.getFullYear()+offset+1,0,1); 
+      const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; 
+      for(let m=0;m<12;m++){ 
+        let monthStart=new Date(start.getFullYear(),m,1); 
+        let monthEnd=new Date(start.getFullYear(),m+1,1); 
+        let totalSecs=studyLogs.filter(l=>l.timestamp>=monthStart.getTime()&&l.timestamp<monthEnd.getTime()).reduce((s,l)=>s+l.durationSeconds,0); 
+        labels.push(months[m]); dataPoints.push(totalSecs/3600); 
+      } 
+      return {labels,dataPoints,rangeLabel:start.getFullYear().toString()}; 
+    } 
+  }
+  function renderAnalytics(){ 
+    const {labels,dataPoints,rangeLabel}=getStudyDistribution(currentPeriod,periodOffset); 
+    const periodSecs=dataPoints.reduce((sum,hrs)=>sum+(hrs*3600),0); 
+    const totalHrs = Math.floor(periodSecs / 3600);
+    const totalMins = Math.floor((periodSecs % 3600) / 60);
+    document.getElementById('totalDuration').innerText = `${totalHrs}h ${totalMins}m`; 
+    document.getElementById('dateRangeDisplay').innerText = rangeLabel; 
+    if(!lineChart){ 
+      const ctx=document.getElementById('studyLineChart').getContext('2d'); 
+      lineChart=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Study (hours)',data:dataPoints,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',borderWidth:2,fill:true,tension:0.3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:true,plugins:{tooltip:{callbacks:{label:ctx=>`${ctx.raw.toFixed(2)} hours`}},legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'Hours'}},x:{ticks:{maxRotation:45,autoSkip:true}}}}}); 
+    } else { lineChart.data.labels=labels; lineChart.data.datasets[0].data=dataPoints; lineChart.update(); } 
+    updateStudyLevelDashboard(); 
+  }
+  function updateDateTime(){ const d=new Date(); document.getElementById('currentDate').innerHTML=d.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}); document.getElementById('liveClock').innerHTML=d.toLocaleTimeString('en-US',{hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+  function exportBackup(){ const backup={tasks,studyLogs,streakData,taskHistory,version:6}; const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`timer_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); }
+  function importBackup(){ const input=document.createElement('input'); input.type='file'; input.accept='application/json'; input.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=ev=>{ try{ const data=JSON.parse(ev.target.result); if(data.tasks) tasks=data.tasks; if(data.studyLogs) studyLogs=data.studyLogs; if(data.streakData) streakData=data.streakData; if(data.taskHistory) taskHistory=data.taskHistory; tasks.forEach(t=>{ if(t.remainingSeconds===undefined) t.remainingSeconds=t.originalSeconds; if(t.isStudy===undefined) t.isStudy=false; }); activeTaskId=null; timerRunning=false; localStorage.removeItem('bgTimerEnd'); persistAll(); renderAllTasks(); renderAnalytics(); updateStudyLevelDashboard(); updateStreakUI(); if(selectedHistoryDate) renderHistoryForDate(selectedHistoryDate); alert('✅ Backup restored!'); } catch(err){ alert('Invalid file'); } }; reader.readAsText(file); }; input.click(); }
+
+  // Event Listeners
+  document.getElementById('addTaskBtn').addEventListener('click',()=>{ const name=document.getElementById('taskNameInput').value; const hours=document.getElementById('hoursInput').value; const minutes=document.getElementById('minutesInput').value; const isStudy=document.getElementById('isStudyCheck').checked; if(addTask(name,hours,minutes,isStudy)){ document.getElementById('taskNameInput').value=''; document.getElementById('hoursInput').value='0'; document.getElementById('minutesInput').value='0'; document.getElementById('isStudyCheck').checked=false; } });
+  document.getElementById('globalPauseBtn').addEventListener('click',()=>{ if(activeTaskId!==null && timerRunning){ timerRunning=false; persistAll(); renderAllTasks(); } });
+  document.getElementById('globalResumeBtn').addEventListener('click',()=>{ if(activeTaskId!==null){ const active=tasks.find(t=>t.id===activeTaskId); if(active&&active.remainingSeconds>0){ timerRunning=true; persistAll(); renderAllTasks(); } else if(active&&active.remainingSeconds<=0) alert(`"${active.name}" completed! Reset to restart.`); } });
+  document.querySelectorAll('.period-tab').forEach(btn=>{ btn.addEventListener('click',()=>{ document.querySelectorAll('.period-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); currentPeriod=btn.dataset.period; periodOffset=0; renderAnalytics(); }); });
+  document.getElementById('prevPeriodBtn').addEventListener('click',()=>{ periodOffset--; renderAnalytics(); });
+  document.getElementById('nextPeriodBtn').addEventListener('click',()=>{ periodOffset++; renderAnalytics(); });
+  document.getElementById('exportBackupBtn').addEventListener('click',exportBackup);
+  document.getElementById('importBackupBtn').addEventListener('click',importBackup);
+  document.getElementById('prevRankYearBtn').addEventListener('click',()=>{ currentRankYear--; updateStudyLevelDashboard(); });
+  document.getElementById('nextRankYearBtn').addEventListener('click',()=>{ currentRankYear++; updateStudyLevelDashboard(); });
+  
+  // History Modal Events
+  document.getElementById('showHistoryBtn').addEventListener('click', () => {
+    selectedHistoryDate = new Date();
+    renderHistoryForDate(selectedHistoryDate);
+    document.getElementById('historyModal').style.display = 'flex';
+  });
+  document.getElementById('closeHistoryModal').addEventListener('click', () => { document.getElementById('historyModal').style.display = 'none'; });
+  document.getElementById('historyPrevDayBtn').addEventListener('click', () => {
+    selectedHistoryDate.setDate(selectedHistoryDate.getDate() - 1);
+    document.getElementById('historyDatePicker').value = formatDateStr(selectedHistoryDate);
+    renderHistoryForDate(selectedHistoryDate);
+  });
+  document.getElementById('historyNextDayBtn').addEventListener('click', () => {
+    const tomorrow = new Date(selectedHistoryDate);
+    tomorrow.setDate(selectedHistoryDate.getDate() + 1);
+    if (tomorrow <= new Date()) {
+      selectedHistoryDate = tomorrow;
+      document.getElementById('historyDatePicker').value = formatDateStr(selectedHistoryDate);
+      renderHistoryForDate(selectedHistoryDate);
+    } else alert("ভবিষ্যতের তারিখ দেখানো সম্ভব নয়");
+  });
+  document.getElementById('historyDatePicker').addEventListener('change', (e) => {
+    selectedHistoryDate = new Date(e.target.value);
+    renderHistoryForDate(selectedHistoryDate);
+  });
+  window.onclick = function(event) { const modal = document.getElementById('historyModal'); if (event.target === modal) modal.style.display = 'none'; };
+
+  // Initialization
+  loadFromLocal(); recoverBackgroundTimer(); startTimerInterval(); updateDateTime(); setInterval(updateDateTime,1000); renderAllTasks(); renderAnalytics(); updateStudyLevelDashboard(); renderHistoryForDate(new Date());
+</script>
+</body>
+</html>
